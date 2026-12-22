@@ -31,6 +31,10 @@ aside .n{font-size:14px;color:#55536a;margin:6px 0 8px}.two{display:flex;gap:6px
 #p-options,#p-moves{overflow-y:auto;padding-bottom:20px}#log{margin:10px 0;padding-inline-start:36px;white-space:pre-wrap;font-size:17px}
 #back{position:absolute;left:14px;top:14px}
 #promo{position:absolute;inset:auto 0 24px;margin:auto;width:max-content;max-width:94%;background:#fff;color:#1b1a26;border-radius:14px;padding:14px 16px;text-align:center}#promo p{margin:0 0 8px;font-weight:700}#promo div{display:flex;gap:8px}#promo .b{background:#1b1a26}
+nav[inert]{opacity:.35}
+#end{position:absolute;inset:0;margin:auto;width:340px;max-width:calc(100% - 32px);height:max-content;max-height:calc(100% - 16px);overflow-y:auto;background:#fff;color:#1b1a26;border-radius:18px;padding:24px 24px 20px;text-align:center;box-shadow:0 18px 50px #0007;animation:rise .35s ease-out}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+#end h2{font:400 34px/1.05 "Lilita One",Figtree,sans-serif;margin:0}#end p{margin:6px 0 18px}#end .b{display:block;width:100%;min-height:52px;background:#ecebf3;color:#1b1a26}#end .b:hover{background:#dddbe9}#end .main{background:var(--pop);color:#16131f;font-size:19px;margin-bottom:10px}#end .main:hover{background:var(--pop);filter:brightness(.94)}
+#end hr{border:0;border-top:1px solid #dcdae6;margin:26px 0 22px}#end .quiet{width:150px;min-height:44px;margin:0 auto;background:none;border:2px solid #c9c7d6;color:#55536a}#end textarea{width:100%;height:96px;margin-top:10px;font:13px/1.4 ui-monospace,monospace;border:2px solid #c9c7d6;border-radius:10px;padding:8px}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body:not([data-panel=""])[data-panel]{grid-template-columns:minmax(0,1fr) 360px}body[data-panel]:not([data-panel=""]) :is(header,nav){grid-column:1/-1}
 @media(max-width:700px){h1{font-size:23px}header{padding:9px 14px 6px}nav{padding:8px 10px;gap:6px}nav .b{padding:8px 10px;font-size:15px}
@@ -39,7 +43,10 @@ body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,
 <header><h1>Heavyweight Checkmate</h1><p id="say" role="status">Setting up the board</p></header>
 <main id="stage"><canvas id="view" tabindex="0" aria-label="Chess board. Arrow keys move the cursor, Enter selects and moves, drag to turn the board."></canvas>
 <button id="back" class="b main" hidden>Back to game</button><div id="live" aria-live="polite"></div>
-<div id="promo" role="dialog" aria-label="Promote pawn" hidden><p>Promote the pawn to</p><div><button class="b" data-r="q">Queen</button><button class="b" data-r="r">Rook</button><button class="b" data-r="b">Bishop</button><button class="b" data-r="n">Knight</button></div></div></main>
+<div id="promo" role="dialog" aria-label="Promote pawn" hidden><p>Promote the pawn to</p><div><button class="b" data-r="q">Queen</button><button class="b" data-r="r">Rook</button><button class="b" data-r="b">Bishop</button><button class="b" data-r="n">Knight</button></div></div>
+<div id="end" role="dialog" aria-labelledby="e-why" hidden><div id="e-play"><h2 id="e-why"></h2><p id="e-who"></p>
+<button class="b main" id="e-new">New Game</button><button class="b" id="e-copy">Copy Full Game Notation</button><textarea id="e-text" readonly aria-label="Game notation" hidden></textarea><hr><button class="b quiet" id="e-quit">Quit</button></div>
+<div id="e-bye" hidden><h2>Game over</h2><p>You can close this page now.</p><button class="b main" id="e-back">Back to Start Menu</button></div></div></main>
 <aside id="p-start" hidden><div class="top"><h2>New game</h2><button class="b close">Close</button></div>
 <div class="body"><label>Players<select id="m-mode"><option value="cpu">You against the computer</option><option value="two">Two players, one screen</option><option value="watch">Computer against computer</option></select></label>
 <label id="w-side">You play<select id="m-side"><option value="w">Light side, moves first</option><option value="b">Dark side, moves second</option></select></label>
@@ -60,7 +67,7 @@ body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,
 <label>Animation speed<select id="speed"><option value="0.5">Half</option><option value="1">Normal</option><option value="1.5">Fast</option><option value="2.5">Very fast</option></select></label>
 <label class="c"><input type="checkbox" id="turnBoard">Turn the board between two players</label><label class="c"><input type="checkbox" id="rings">Side rings under the pieces</label><label class="c"><input type="checkbox" id="labels">Letters above the pieces</label><label class="c"><input type="checkbox" id="sound">Sound</label></aside>
 <aside id="p-moves" hidden><div class="top"><h2>Moves</h2><button class="b close">Close</button></div><ol id="log"></ol><button class="b" id="resign">Surrender</button></aside>
-<nav><button class="b" id="b-start" aria-expanded="false">New game</button><button class="b" id="undo">Undo</button><button class="b" id="flip">Flip board</button><button class="b" id="b-list" aria-expanded="false">Animation list</button><button class="b" id="b-options" aria-expanded="false">Options</button><button class="b" id="b-moves" aria-expanded="false">Moves</button></nav>
+<nav id="bar"><button class="b" id="b-start" aria-expanded="false">New game</button><button class="b" id="undo">Undo</button><button class="b" id="flip">Flip board</button><button class="b" id="b-list" aria-expanded="false">Animation list</button><button class="b" id="b-options" aria-expanded="false">Options</button><button class="b" id="b-moves" aria-expanded="false">Moves</button></nav>
 <!--THREE-->
 <script>
 /*CODE*/

@@ -104,7 +104,48 @@ function say(){const st=cur();let t;
   if(menu)t='Choose your teams';else if(!stageHidden())t='Animation viewer';
   else if(G.over)t=G.over.win?`${G.over.why}. ${armyName(G.over.win)} win.`:G.over.why;
   else{const c=E.inCheck(st)&&!busy,who=S.mode==='two'?`Player ${st.turn==='w'?1:2}, `:'';t=S.mode==='cpu'&&!human()&&!busy?`${armyName(st.turn)} are thinking`:`${who}${armyName(st.turn)} to move`;if(busy)t='Tap the board to skip ahead';if(c)t+=', in check';if(sel>=0)t=`${nameOf(st.turn,st.b[sel].toUpperCase())}: ${targets.length?targets.length+(targets.length===1?' move':' moves'):'no moves'}`;}
-  $('say').textContent=t;$('undo').disabled=!G.moves.length;$('resign').disabled=!!G.over;}
+  $('say').textContent=t;$('undo').disabled=!G.moves.length;$('resign').disabled=!!G.over;endScreen();}
+
+// ---------------------------------------------------------------------------
+// END OF GAME: once a game is over the toolbar is switched off and a card in the
+// middle of the screen offers the only three things left to do.
+// ---------------------------------------------------------------------------
+let endTimer=0;
+const canEnd=()=>G.over&&!menu&&!busy&&stageHidden();
+function endScreen(){
+  $('bar').inert=!!G.over;clearTimeout(endTimer);
+  if(!canEnd()){$('end').hidden=true;return;}
+  if($('end').hidden)endTimer=setTimeout(()=>{if(!canEnd())return;
+    G.shown=true;closeDrawers();$('e-why').textContent=G.over.why.split(',')[0];
+    const n=Math.ceil(G.moves.length/2),moves=n+(n===1?' move':' moves');
+    $('e-who').textContent=G.over.win?armyName(G.over.win)+' win'+(n?' in '+moves:''):`${G.over.why.includes(',')?G.over.why.split(', ')[1]+', ':'No winner, '}${moves}`;
+    $('e-play').hidden=false;$('e-bye').hidden=true;$('e-copy').textContent=COPY;$('e-text').hidden=true;$('end').hidden=false;$('e-new').focus({preventScroll:true});},G.shown?250:2000);
+}
+function closeDrawers(){document.body.dataset.panel='';['start','list','options','moves'].forEach(p=>{$('p-'+p).hidden=true;$('b-'+p).setAttribute('aria-expanded',false);});size();}
+// The whole game as PGN, the standard chess notation that other chess programs can replay.
+function pgn(){
+  const res=!G.over?'*':G.over.win?G.over.win==='w'?'1-0':'0-1':'1/2-1/2',d=new Date(),two=n=>String(n).padStart(2,'0');
+  const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':`Computer, level ${S.level}`;
+  const tags=[['Event','Heavyweight Checkmate'],['Site','?'],['Date',`${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}`],['Round','-'],['White',who('w')],['Black',who('b')],['Result',res],['WhiteTeam',TEAMS[S.teamW].name],['BlackTeam',TEAMS[S.teamB].name]];
+  const words=[];G.sans.forEach((s,i)=>{if(i%2===0)words.push(i/2+1+'.');words.push(s);});
+  if(G.over&&G.over.why==='Surrender')words.push(...`{${G.over.win==='w'?'Black':'White'} resigns}`.split(' '));words.push(res);
+  let out='',line='';for(const w of words){if(line&&(line+' '+w).length>78){out+=line+'\n';line=w;}else line+=(line?' ':'')+w;}
+  return tags.map(([k,v])=>`[${k} "${v}"]`).join('\n')+'\n\n'+out+line+'\n';
+}
+const COPY='Copy Full Game Notation';
+async function copyGame(){
+  const t=pgn(),box=$('e-text');let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true;}catch(e){}
+  if(!ok){box.value=t;box.hidden=false;box.select();try{ok=document.execCommand('copy');}catch(e){}if(ok)box.hidden=true;}   // sites that frame the game often block the first way
+  $('e-copy').textContent=ok?'Copied':'Select the text below and copy it';if(ok){$('e-copy').focus({preventScroll:true});setTimeout(()=>$('e-copy').textContent=COPY,2000);}
+}
+// Browsers only let a page close its own tab in some cases. Where they refuse, say so plainly.
+function quit(){
+  try{localStorage.setItem(KEY,JSON.stringify({S,moves:[],over:null}));}catch(e){}
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  window.close();
+  setTimeout(()=>{$('e-play').hidden=true;$('e-bye').hidden=false;$('e-back').focus({preventScroll:true});},300);
+}
 function log(){const o=$('log');o.textContent='';for(let i=0;i<G.sans.length;i+=2){const l=document.createElement('li');l.textContent=G.sans[i]+(G.sans[i+1]?'   '+G.sans[i+1]:'');o.append(l);}if(!G.sans.length)o.innerHTML='<p>No moves yet.</p>';o.scrollTop=1e6;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,moves:G.moves,over:G.over}));}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return false;Object.assign(S,d.S);if(!d.S.skill5){S.level={1:2,2:4,3:5}[d.S.level]||3;S.skill5=true;}
@@ -197,7 +238,7 @@ $('m-start').onclick=startGame;$('m-arena').innerHTML=$('arena').innerHTML=Objec
 
 async function panel(n){const same=document.body.dataset.panel===n;if(menu&&(same||n!=='start'))await cancelMenu();document.body.dataset.panel=same?'':n;['start','list','options','moves'].forEach(p=>{$('p-'+p).hidden=same||p!==n;$('b-'+p).setAttribute('aria-expanded',!same&&p===n);});if(n==='start'&&!same)await openMenu();else if(same||n!=='list')await closeStage();size();}
 ['start','list','options','moves'].forEach(p=>{$('b-'+p).onclick=()=>panel(p);});document.querySelectorAll('.close').forEach(b=>b.onclick=()=>panel(document.body.dataset.panel));
-$('undo').onclick=undo;$('resign').onclick=resign;$('back').onclick=()=>{document.body.dataset.panel==='list'?panel('list'):closeStage();};
+$('undo').onclick=undo;$('e-new').onclick=$('e-back').onclick=()=>panel('start');$('e-copy').onclick=copyGame;$('e-quit').onclick=quit;$('resign').onclick=resign;$('back').onclick=()=>{document.body.dataset.panel==='list'?panel('list'):closeStage();};
 $('flip').onclick=()=>{flipped=!flipped;orbit.yaw+=180;};
 $('promo').onclick=e=>{const b=e.target.closest('button');if(b)choosePromo(b.dataset.r);};
 const opts={arena:1,level:1,battles:1,speed:1,turnBoard:1,rings:1,labels:1,sound:1};
