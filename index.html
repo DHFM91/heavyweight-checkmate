@@ -1696,7 +1696,8 @@ function closeDrawers(){document.body.dataset.panel='';['start','list','options'
 function pgn(){
   const res=!G.over?'*':G.over.win?G.over.win==='w'?'1-0':'0-1':'1/2-1/2',d=new Date(),two=n=>String(n).padStart(2,'0');
   const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':'Computer, '+(S.level?'level '+S.level:'very easy');
-  const tags=[['Event','Heavyweight Checkmate'],['Site','?'],['Date',`${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}`],['Round','-'],['White',who('w')],['Black',who('b')],['Result',res],['WhiteTeam',TEAMS[S.teamW].name],['BlackTeam',TEAMS[S.teamB].name]];
+  const bot=S.mode==='two'?'':S.level?`, computer level ${LEVELS[S.level].replace(', ',' (')})`:', computer level very easy';
+  const tags=[['Event','Heavyweight Checkmate'+bot],['Site','?'],['Date',`${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}`],['Round','-'],['White',who('w')],['Black',who('b')],['Result',res],['WhiteTeam',TEAMS[S.teamW].name],['BlackTeam',TEAMS[S.teamB].name]];
   const words=[];G.sans.forEach((s,i)=>{if(i%2===0)words.push(i/2+1+'.');words.push(s);});
   if(G.over&&G.over.why==='Resignation')words.push(...`{${G.over.win==='w'?'Black':'White'} resigns}`.split(' '));words.push(res);
   let out='',line='';for(const w of words){if(line&&(line+' '+w).length>78){out+=line+'\n';line=w;}else line+=(line?' ':'')+w;}
