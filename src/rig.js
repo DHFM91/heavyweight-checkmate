@@ -49,7 +49,7 @@ const ARENAS = {
 const recolored={};
 function recolor(k){if(recolored[k])return recolored[k];const A=TEAMS[k],flip=(c,t)=>{const h={};new T3.Color(c).getHSL(h);return'#'+new T3.Color().setHSL((h.h+t)%1,Math.min(1,h.s*.9+.12),h.l>.5?h.l*.38:Math.min(.8,h.l+.42)).getHexString();};
   return recolored[k]={...A,cloth:flip(A.cloth,.5),trim:flip(A.trim,.5),skin:'#'+new T3.Color(A.skin).multiplyScalar(.72).getHexString()};}
-const S={teamW:'birch',teamB:'mahogany',arena:'studio',battles:'full',speed:1,labels:false,rings:true,sound:true,level:2,skill5:true,mode:'cpu',side:'w',turnBoard:true};
+const S={teamW:'birch',teamB:'mahogany',arena:'studio',battles:'full',speed:1.5,pace2:true,strength:true,labels:false,rings:true,sound:true,level:1,skill5:true,mode:'cpu',side:'w',turnBoard:true};
 const arena=()=>ARENAS[S.arena], mirror=()=>S.teamW===S.teamB;
 const teamKey=c=>c==='w'?S.teamW:S.teamB+(mirror()?'*':'');
 const army=c=>c==='b'&&mirror()?recolor(S.teamB):TEAMS[c==='w'?S.teamW:S.teamB];
@@ -110,7 +110,7 @@ function costume(role,A){
   }
   for(const[l,s]of[['legR','shinR'],['legL','shinL']]){
     add(l,limb(.062,.052,.22),cloth,[0,-.11,0]);
-    add(s,ball(.055),trim); add(s,limb(.05,.04,.2),skin,[0,-.11,0]); add(s,box(.085,.05,.15),trim,[0,-.225,.025]);
+    add(s,ball(.055),trim); add(s,limb(.05,.04,.2),skin,[0,-.11,0]); add(s,box(.085,.05,.15),trim,[0,-.225,.021]);
   }
   // weapon: the grip is at the hand, the weapon points along +z
   const along=(g,c,z,r=[90,0,0],s)=>add('wep',g,c,[0,0,z],r,s);
@@ -120,20 +120,24 @@ function costume(role,A){
   if(role==='R'){along(cyl(.03,.03,.6),trim,.2);along(box(.34,.2,.2),metal,.52,[0,0,0]);along(box(.36,.06,.22),trim,.52,[0,0,0]);}
   if(role==='Q'){along(cyl(.02,.02,.14),trim,0);along(box(.05,.62,.014),metal,.42);along(box(.2,.03,.035),trim,.09);along(ball(.03),glow,-.08);}
   if(role==='K'){along(cyl(.026,.026,.22),trim,0);along(box(.09,.74,.02),metal,.5);along(box(.3,.045,.05),trim,.12);along(ball(.042),glow,-.13);}
+  // How far to lift and widen a crown or tower so it clears the head or hat below it.
+  // Two surfaces at the same height flicker, so keep these a little apart.
+  const H=A.hats&&A.hats[role],fit=A.alien?[.055,1.2]:A.xmas?[.035,1.12]:A.pumpkin?[.022,1.06]:H==='cap'?[.053,1.04]:H==='fedora'?[.095,1]:H==='tricorn'?[.05,1.05]:[0,1];
+  const up=role==='K'&&H==='cap'?.062:fit[0],wide=fit[1];
   // role silhouette: these stay in every theme so the board is always readable
   if(role==='N'){ // horse head worn as a helm
-    add('head',box(.17,.19,.2),cloth,[0,.2,0]);add('head',box(.13,.12,.24),cloth,[0,.2,.18],[18,0,0]);add('head',box(.135,.05,.05),trim,[0,.165,.29],[18,0,0]);
+    add('head',box(.17,.19,.222),cloth,[0,.2,0]);add('head',box(.13,.12,.24),cloth,[0,.2,.18],[18,0,0]);add('head',box(.135,.05,.05),trim,[0,.165,.29],[18,0,0]);
     for(const s of[-1,1]){add('head',cone(.035,.1,6),cloth,[s*.055,.34,-.03]);add('head',ball(.02),'#1b1420',[s*.075,.245,.11]);}
     [0,1,2,3].forEach(i=>add('head',box(.035,.11,.08),trim,[0,.31-i*.075,-.09-i*.025],[-25-i*8,0,0]));
   }
   if(role==='B'){add('head',cyl(.115,.13,.05),trim,[0,.2,0]);add('head',cone(.125,.32,16),cloth,[0,.37,0],0,[1,1,.7]);add('head',ball(.03),glow,[0,.54,0]);
     add('head',box(.022,.2,.02),trim,[0,.34,.082],[-14,0,0]);add('hips',cyl(.13,.23,.34,18),cloth,[0,-.15,0]);add('hips',cyl(.232,.235,.035,18),trim,[0,-.31,0]);}
-  if(role==='R'){add('head',cyl(.17,.15,.13,16),trim,[0,.25,0]);for(let i=0;i<6;i++){const a=i*60*RAD;add('head',box(.075,.075,.06),trim,[Math.sin(a)*.14,.345,Math.cos(a)*.14],[0,i*60,0]);}
+  if(role==='R'){add('head',cyl(.17,.15,.13,16),trim,[0,.25+(A.alien?.05:0),0]);for(let i=0;i<6;i++){const a=i*60*RAD;add('head',box(.075,.075,.06),trim,[Math.sin(a)*.14,.345+(A.alien?.05:0),Math.cos(a)*.14],[0,i*60,0]);}
     for(const s of['armR','armL'])add(s,box(.17,.13,.17),trim,[0,.03,0]);add('torso',box(.3,.22,.06),trim,[0,.2,.12]);}
-  if(role==='Q'){add('head',cyl(.13,.115,.05),metal,[0,.215,0]);for(let i=0;i<8;i++){const a=i*45*RAD;add('head',cone(.026,.14,6),metal,[Math.sin(a)*.12,.3,Math.cos(a)*.12]);}
+  if(role==='Q'){add('head',cyl(.13*wide,.115*wide,.05),metal,[0,.215+up,0]);for(let i=0;i<8;i++){const a=i*45*RAD;add('head',cone(.026,.14,6),metal,[Math.sin(a)*.12*wide,.3+up,Math.cos(a)*.12*wide]);}
     add('hips',cyl(.12,.21,.2,16),cloth,[0,-.09,0]);add('torso',box(.3,.46,.02),trim,[0,.06,-.15],[-10,0,0]);}
-  if(role==='K'){add('head',cyl(.145,.13,.1),metal,[0,.235,0]);for(let i=0;i<5;i++){const a=i*72*RAD;add('head',box(.05,.09,.025),metal,[Math.sin(a)*.13,.32,Math.cos(a)*.13],[0,i*72,0]);}
-    add('head',box(.035,.17,.035),glow,[0,.42,0]);add('head',box(.11,.035,.035),glow,[0,.43,0]);
+  if(role==='K'){add('head',cyl(.145*wide,.13*wide,.1),metal,[0,.235+up,0]);for(let i=0;i<5;i++){const a=i*72*RAD;add('head',box(.05,.09,.025),metal,[Math.sin(a)*.13*wide,.32+up,Math.cos(a)*.13*wide],[0,i*72,0]);}
+    add('head',box(.035,.17,.035),glow,[0,.42+up,0]);add('head',box(.11,.035,.035),glow,[0,.431+up,0]);
     add('torso',box(.42,.62,.025),trim,[0,-.02,-.16],[-9,0,0]);add('torso',cyl(.2,.22,.07),'#f7f3ea',[0,.29,0],0,[1,1,.8]);}
   // team extras
   if(A.bill){add('head',box(.13,.035,.15),trim,[0,.085,.17],[6,0,0]);add('head',box(.11,.025,.11),trim,[0,.055,.15],[16,0,0]);add('hips',cone(.09,.2,8),skin,[0,.04,-.17],[-60,0,0]);
@@ -151,11 +155,11 @@ function costume(role,A){
     if(role==='Q')add('head',ball(.135),'#f4f4f8',[0,.135,-.035],0,[1,1.05,.95]);
   }
   if(A.patch&&(role==='R'||role==='K'||role==='P')){add('head',box(.055,.05,.012),'#17120f',[.045,.13,.118]);add('head',torus(.121,.007),'#17120f',[0,.15,0],[78,0,0]);}
-  if(A.halo)add('head',torus(.13,.018),glow,[0,{P:.36,N:.47,B:.64,R:.5,Q:.48,K:.62}[role],0],[82,0,0]);
+  if(A.halo)add('head',torus(.13,.018),glow,[0,{P:.36,N:.47,B:.64,R:.5,Q:.48,K:.62}[role]+up,0],[82,0,0]);
   if(A.horns)for(const s of[-1,1]){add('head',cone(.035,.17,8),trim,[s*.11,.25,.03],[0,0,-s*28]);}
   if(A.wings)for(const s of[-1,1]){const f=A.wings==='feather';
     for(let i=0;i<4;i++)add('torso',box(f?.1:.075,f?.42-i*.06:.36-i*.05,.018),f?'#ffffff':i%2?trim:cloth,[s*(.13+i*.075),.3-(f?i*.02:-i*.03),-.17-i*.015],[-8,0,s*(18+i*(f?17:26))]);}
-  const hat=A.hats&&A.hats[role], y={P:.17,N:.3,B:.17,R:.2,Q:.17,K:.17}[role];
+  const hat=A.hats&&A.hats[role], y={P:.17,N:.3,B:.17,R:.17,Q:.17,K:.17}[role];
   if(hat==='cap'){add('head',cyl(.14,.125,.08),cloth,[0,y+.03,0]);add('head',cyl(.15,.15,.015),trim,[0,y-.01,.06]);if(role==='P')add('head',ball(.025),metal,[0,y+.03,.13]);}
   if(hat==='beanie')add('head',ball(.135),role==='P'?cloth:trim,[0,y-.01,-.01],0,[1,.75,1]);
   if(hat==='helmet'&&role!=='N'){add('head',ball(.15),cloth,[0,y,-.005],0,[1,.8,1.05]);}

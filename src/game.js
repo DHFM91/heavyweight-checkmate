@@ -4,7 +4,7 @@
 const E=makeEngine(),$=i=>document.getElementById(i),KEY='battle-board-v1';
 const colorOf=p=>p===p.toUpperCase()?'w':'b';
 let G={states:[E.newState()],moves:[],sans:[],over:null},units={},sel=-1,targets=[],busy=false,cursor=-1,flipped=false,thinkId=0,booted=false;
-const LEVELS=['1, beginner','2, casual','3, steady','4, strong','5, expert'];for(const i of['level','m-level'])$(i).innerHTML=LEVELS.map((n,k)=>`<option value="${k+1}">${n}</option>`).join('');
+const LEVELS=['Very easy','1, easy','2, casual','3, steady','4, strong','5, expert'];for(const i of['level','m-level'])$(i).innerHTML=LEVELS.map((n,k)=>`<option value="${k}">${n}</option>`).join('');
 const cur=()=>G.states[G.states.length-1];
 const nameOf=(c,r)=>{const A=army(c);return A.names?A.names[r]:NAME[r];};
 const armyName=c=>army(c).name+(mirror()?c==='w'?' (light)':' (dark)':'');
@@ -104,7 +104,34 @@ function say(){const st=cur();let t;
   if(menu)t='Choose your teams';else if(!stageHidden())t='Animation viewer';
   else if(G.over)t=G.over.win?`${G.over.why}. ${armyName(G.over.win)} win.`:G.over.why;
   else{const c=E.inCheck(st)&&!busy,who=S.mode==='two'?`Player ${st.turn==='w'?1:2}, `:'';t=S.mode==='cpu'&&!human()&&!busy?`${armyName(st.turn)} are thinking`:`${who}${armyName(st.turn)} to move`;if(busy)t='Tap the board to skip ahead';if(c)t+=', in check';if(sel>=0)t=`${nameOf(st.turn,st.b[sel].toUpperCase())}: ${targets.length?targets.length+(targets.length===1?' move':' moves'):'no moves'}`;}
-  $('say').textContent=t;$('undo').disabled=!G.moves.length;$('resign').disabled=!!G.over;endScreen();}
+  $('say').textContent=t;$('undo').disabled=!G.moves.length;$('resign').disabled=!!G.over||S.mode==='watch'||!stageHidden();if($('resign').disabled)$('ask').hidden=true;armies();endScreen();}
+
+// ---------------------------------------------------------------------------
+// ARMY STRENGTH: what each side has left, and small portraits of its dead pieces.
+// Bishops count 3.5, a house rule, on purpose.
+// ---------------------------------------------------------------------------
+const WORTH={P:1,N:3,B:3.5,R:5,Q:9,K:0};
+const faces={};let faceKit=null;
+function face2d(color,role){                       // a portrait taken from the real model, drawn once and kept
+  const key=teamKey(color)+role;if(faces[key])return faces[key];const N=96;
+  if(!faceKit){const s=new T3.Scene(),l=new T3.DirectionalLight('#ffffff',.8),t=new T3.WebGLRenderTarget(N,N);l.position.set(2,3,4);s.add(new T3.HemisphereLight('#ffffff','#99a0bb',.75),l);t.texture.encoding=T3.sRGBEncoding;faceKit={s,t,c:new T3.OrthographicCamera(-.37,.37,.37,-.37,.1,10)};}
+  const {s,t,c}=faceKit,u=new Unit(color,role);u.t=0;u.yaw=.45;u.ring.visible=false;u.apply(1);u.ring.visible=false;s.add(u.root);
+  const y=u.h*(role==='B'?1.16:role==='K'?1.1:role==='P'?1.0:1.07);c.position.set(0,y+.35,4);c.lookAt(0,y,0);
+  const col=new T3.Color(),al=renderer.getClearAlpha();renderer.getClearColor(col);
+  renderer.setRenderTarget(t);renderer.setClearColor('#000000',0);renderer.clear();renderer.render(s,c);
+  const px=new Uint8Array(N*N*4);renderer.readRenderTargetPixels(t,0,0,N,N,px);renderer.setRenderTarget(null);renderer.setClearColor(col,al);s.remove(u.root);
+  const cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),im=x.createImageData(N,N);
+  for(let r=0;r<N;r++)im.data.set(px.subarray((N-1-r)*N*4,(N-r)*N*4),r*N*4);x.putImageData(im,0,0);return faces[key]=cv.toDataURL();}
+let armyKey='';
+function armies(){
+  const on=S.strength&&!menu&&stageHidden();$('armies').hidden=!on;if(!on)return;
+  const b=cur().b,dead={w:{},b:{}},left={w:0,b:0};
+  for(const p of b)if(p)left[colorOf(p)]+=WORTH[p.toUpperCase()];
+  for(const m of G.moves)if(m.captured){const c=colorOf(m.captured),r=m.captured.toUpperCase();dead[c][r]=(dead[c][r]||0)+1;}
+  const key=JSON.stringify([left,dead,teamKey('w'),teamKey('b')]);if(key===armyKey)return;armyKey=key;
+  for(const c of['w','b']){const o=c==='w'?'b':'w',lead=left[c]-left[o],D=['Q','R','B','N','P'].filter(r=>dead[c][r]);
+    $('a-'+c).innerHTML=`<b>${armyName(c)}</b><strong>${left[c]}${lead>0?` <small>+${lead}</small>`:''}</strong><div>${D.map(r=>`<span><img src="${face2d(c,r)}" alt="${dead[c][r]} dead ${NAME[r].toLowerCase()}${dead[c][r]>1?'s':''}">${dead[c][r]>1?`<i>×${dead[c][r]}</i>`:''}</span>`).join('')}</div>`;
+    $('a-'+c).setAttribute('aria-label',`${armyName(c)}, army strength ${left[c]}`);}}
 
 // ---------------------------------------------------------------------------
 // END OF GAME: once a game is over the toolbar is switched off and a card in the
@@ -125,10 +152,10 @@ function closeDrawers(){document.body.dataset.panel='';['start','list','options'
 // The whole game as PGN, the standard chess notation that other chess programs can replay.
 function pgn(){
   const res=!G.over?'*':G.over.win?G.over.win==='w'?'1-0':'0-1':'1/2-1/2',d=new Date(),two=n=>String(n).padStart(2,'0');
-  const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':`Computer, level ${S.level}`;
+  const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':'Computer, '+(S.level?'level '+S.level:'very easy');
   const tags=[['Event','Heavyweight Checkmate'],['Site','?'],['Date',`${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}`],['Round','-'],['White',who('w')],['Black',who('b')],['Result',res],['WhiteTeam',TEAMS[S.teamW].name],['BlackTeam',TEAMS[S.teamB].name]];
   const words=[];G.sans.forEach((s,i)=>{if(i%2===0)words.push(i/2+1+'.');words.push(s);});
-  if(G.over&&G.over.why==='Surrender')words.push(...`{${G.over.win==='w'?'Black':'White'} resigns}`.split(' '));words.push(res);
+  if(G.over&&G.over.why==='Resignation')words.push(...`{${G.over.win==='w'?'Black':'White'} resigns}`.split(' '));words.push(res);
   let out='',line='';for(const w of words){if(line&&(line+' '+w).length>78){out+=line+'\n';line=w;}else line+=(line?' ':'')+w;}
   return tags.map(([k,v])=>`[${k} "${v}"]`).join('\n')+'\n\n'+out+line+'\n';
 }
@@ -149,6 +176,7 @@ function quit(){
 function log(){const o=$('log');o.textContent='';for(let i=0;i<G.sans.length;i+=2){const l=document.createElement('li');l.textContent=G.sans[i]+(G.sans[i+1]?'   '+G.sans[i+1]:'');o.append(l);}if(!G.sans.length)o.innerHTML='<p>No moves yet.</p>';o.scrollTop=1e6;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,moves:G.moves,over:G.over}));}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return false;Object.assign(S,d.S);if(!d.S.skill5){S.level={1:2,2:4,3:5}[d.S.level]||3;S.skill5=true;}
+  if(!d.S.pace2){S.speed=d.S.speed===2.5?2.5:1.5;S.pace2=true;}if(d.over&&d.over.why==='Surrender')d.over.why='Resignation';
   const old={mannequins:['birch','mahogany','studio'],angels:['angels','demons','furnace'],cops:['cops','robbers','alley'],machines:['humans','machines','lagoon']}[S.theme];
   if(old&&!d.S.teamW)[S.teamW,S.teamB,S.arena]=old;delete S.theme;for(const k of['teamW','teamB'])if(!TEAMS[S[k]])S[k]='birch';if(!ARENAS[S.arena])S.arena='studio';
   for(const m of d.moves){const st=cur(),ok=E.legalMoves(st,m.from).find(x=>x.to===m.to&&x.promo===m.promo);if(!ok)break;G.sans.push(E.san(st,ok));G.states.push(E.apply(st,ok));G.moves.push(ok);}
@@ -158,7 +186,9 @@ function setView(){flipped=(S.mode==='cpu'&&S.side==='b')||(S.mode==='two'&&S.tu
 async function newGame(){await settle();await closeStage();thinkId++;G={states:[E.newState()],moves:[],sans:[],over:null};sel=-1;targets=[];for(const s in units){units[s].remove();delete units[s];}setView();save();log();await entrance();next();}
 async function entrance(){busy=true;sync();say();const all=[];for(const s in units){const r=s>>3,c=s&7;all.push(dropIn(units[s],2.4,(r===0||r===7?0:.35)+c*.05));}await Promise.all(all);busy=false;turbo=false;say();}
 async function undo(){if(!G.moves.length)return;await settle();await closeStage();thinkId++;const back=()=>{G.states.pop();G.moves.pop();G.sans.pop();};G.over=null;back();if(S.mode==='cpu'&&!human()&&G.moves.length)back();sel=-1;targets=[];sync();for(const s in units){const u=units[s];u.yaw=u.color==='w'?Math.PI:0;}save();log();say();next();}
-async function resign(){if(G.over||!stageHidden())return;await settle();const c=S.mode==='cpu'?S.side:cur().turn;G.over={win:c==='w'?'b':'w',why:'Surrender'};sel=-1;targets=[];sync();const k=units[cur().b.indexOf(c==='w'?'K':'k')];if(k)k.play('kneel');for(const i in units)if(units[i].color!==c)units[i].loop('cheer');save();say();}
+// Resigning asks first, since it cannot be undone.
+function askResign(){if($('resign').disabled)return;const c=S.mode==='cpu'?S.side:cur().turn;$('ask-who').textContent=S.mode==='two'?`${armyName(c)}: resign this game?`:'Resign this game?';$('ask').hidden=false;$('ask-no').focus({preventScroll:true});}
+async function resign(){$('ask').hidden=true;if(G.over||!stageHidden())return;const loser=S.mode==='cpu'?S.side:cur().turn;await settle();thinkId++;if(G.over)return;const c=loser;G.over={win:c==='w'?'b':'w',why:'Resignation'};sel=-1;targets=[];sync();const k=units[cur().b.indexOf(c==='w'?'K':'k')];if(k)k.play('kneel');for(const i in units)if(units[i].color!==c)units[i].loop('cheer');save();say();}
 
 // ---------------------------------------------------------------------------
 // ANIMATION VIEWER: every row of the list can be played on an empty board
@@ -238,10 +268,10 @@ $('m-start').onclick=startGame;$('m-arena').innerHTML=$('arena').innerHTML=Objec
 
 async function panel(n){const same=document.body.dataset.panel===n;if(menu&&(same||n!=='start'))await cancelMenu();document.body.dataset.panel=same?'':n;['start','list','options','moves'].forEach(p=>{$('p-'+p).hidden=same||p!==n;$('b-'+p).setAttribute('aria-expanded',!same&&p===n);});if(n==='start'&&!same)await openMenu();else if(same||n!=='list')await closeStage();size();}
 ['start','list','options','moves'].forEach(p=>{$('b-'+p).onclick=()=>panel(p);});document.querySelectorAll('.close').forEach(b=>b.onclick=()=>panel(document.body.dataset.panel));
-$('undo').onclick=undo;$('e-new').onclick=$('e-back').onclick=()=>panel('start');$('e-copy').onclick=copyGame;$('e-quit').onclick=quit;$('resign').onclick=resign;$('back').onclick=()=>{document.body.dataset.panel==='list'?panel('list'):closeStage();};
+$('undo').onclick=undo;$('e-new').onclick=$('e-back').onclick=()=>panel('start');$('e-copy').onclick=copyGame;$('e-quit').onclick=quit;$('resign').onclick=askResign;$('ask-yes').onclick=resign;$('ask-no').onclick=()=>{$('ask').hidden=true;$('resign').focus({preventScroll:true});};$('ask').onkeydown=e=>{if(e.key==='Escape')$('ask-no').onclick();};$('back').onclick=()=>{document.body.dataset.panel==='list'?panel('list'):closeStage();};
 $('flip').onclick=()=>{flipped=!flipped;orbit.yaw+=180;};
 $('promo').onclick=e=>{const b=e.target.closest('button');if(b)choosePromo(b.dataset.r);};
-const opts={arena:1,level:1,battles:1,speed:1,turnBoard:1,rings:1,labels:1,sound:1};
+const opts={arena:1,level:1,battles:1,speed:1,strength:1,turnBoard:1,rings:1,labels:1,sound:1};
 function showOpts(){for(const k in opts){const e=$(k);if(e.type==='checkbox')e.checked=S[k];else e.value=String(S[k]);}$('level').disabled=S.mode==='two';$('swap').textContent='Acting side: '+armyName(viewSide);}
 for(const k in opts)$(k).addEventListener('change',async e=>{const v=e.target.type==='checkbox'?e.target.checked:e.target.value;S[k]=k==='level'||k==='speed'?+v:v;
   if(k==='arena')buildWorld();if(k==='rings')for(const s in units)units[s].ring.visible=v;

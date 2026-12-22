@@ -148,6 +148,36 @@ function game(white, black, opts) {
 [[3, 2], [3, 3]].forEach(([w, b]) =>
   test('AI game L' + w + ' v L' + b + ' (100ms per level 3 move)', () => game(w, b, { timeMs: 100 })));
 
+// Level 0 (very easy).
+[[0, 0], [0, 0], [0, 1], [1, 0]].forEach(([w, b], i) =>
+  test('level 0 game ' + (i + 1) + ' L' + w + ' v L' + b, () => game(w, b)));
+test('level 0 is not treated as a missing level', () => {
+  // Level 0 overlooks this mate most of the time; the default level would not.
+  const s = E.newState(mates[0]);
+  let found = 0;
+  for (let i = 0; i < 100; i++) if (E.status(E.apply(s, E.best(s, 0))) === 'checkmate') found++;
+  if (found > 45) throw new Error('mated ' + found + ' times in 100');
+});
+test('level 0 plays the only legal move, even a mate', () => {
+  // White is in check and the one way out, Rxe1, is mate.
+  const s = E.newState('3rkr2/3p1p2/8/8/8/8/5PPP/R3r1K1 w - - 0 1');
+  const legal = E.legalMoves(s);
+  eq(legal.length, 1, 'legal moves');
+  eq(E.status(E.apply(s, legal[0])), 'checkmate');
+  for (let i = 0; i < 50; i++) eq(E.best(s, 0), legal[0]);
+});
+test('level 0 returns null when mated or stalemated', () => {
+  eq(E.best(play(E.newState(), 'f2f3', 'e7e5', 'g2g4', 'd8h4'), 0), null);
+  eq(E.best(E.newState('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), 0), null);
+});
+test('level 0 speed', () => {
+  const s = E.newState('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1');
+  const t = Date.now();
+  for (let i = 0; i < 20; i++) E.best(s, 0);
+  const ms = (Date.now() - t) / 20;
+  if (ms > 100) throw new Error('took ' + ms + 'ms per move');
+});
+
 test('works when rebuilt from source text (worker blob)', () => {
   const ctx = vm.createContext({});
   const F = vm.runInContext('(' + makeEngine.toString() + ')()', ctx);

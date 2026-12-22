@@ -736,23 +736,85 @@ function makeEngine() {
     };
   }
 
-  // Skill levels 1 to 5.
+  // Skill levels 0 to 5. Level 0 (very easy) does not search; see beginnerMove().
+  //   grab     how often it notices something it can win for free
+  //   mate     how often it notices a checkmate in one
+  //   careful  how often it checks that the square it moves to is safe
+  // Levels 1 to 5:
   //   depth  how many moves ahead it looks (captures are always followed to the end)
   //   noise  how fuzzy its judgment is, in hundredths of a pawn
   //   miss   how often it plays a move without checking the reply, the way people hang pieces
   var SKILL = {
+    0: { beginner: true, grab: 0.4, mate: 0.2, careful: 0.15, noise: 140 },
     1: { depth: 1, noise: 170, miss: 0.40, time: 900 },
     2: { depth: 2, noise: 90, miss: 0.16, time: 900 },
     3: { depth: 2, noise: 30, miss: 0.05, time: 900 },
     4: { depth: 3, noise: 10, miss: 0.004, time: 1200 },
     5: { depth: 32, noise: 0, miss: 0, time: 1500 }
   };
+  // The last move level 0 played for each color, so it does not just take it back.
+  var lastEasy = { w: null, b: null };
+
+  // Level 0: a plausible, unambitious move chosen without looking ahead.
+  function beginnerMove(pos, moves, skill) {
+    var mover = pos.turn, enemy = other(mover);
+    var check = posInCheck(pos, mover);
+    var queens = pos.b.indexOf(mover === 'w' ? 'q' : 'Q') >= 0;
+    var opening = pos.b.filter(function (p) { return p !== '' && p.toLowerCase() !== 'p'; }).length >= 12;
+    var careful = Math.random() < skill.careful;
+    var last = lastEasy[mover];
+
+    var list = moves.map(function (m) {
+      var type = m.piece.toLowerCase(), own = VALUE[type];
+      var victim = m.captured ? VALUE[m.captured.toLowerCase()] : 0;
+      var undo = make(pos, m);
+      var mates = posInCheck(pos, enemy) && !legalFrom(pos).length;
+      var attacked = isAttacked(pos.b, m.to, enemy);
+      var defended = isAttacked(pos.b, m.to, mover);
+      var pawnHit = PAWN_ATT[mover][m.to].some(function (f) { return pos.b[f] === (enemy === 'w' ? 'P' : 'p'); });
+      // How the board looks after the move, not counting what was captured.
+      var score = -evaluate(pos) - victim + (Math.random() - 0.5) * skill.noise;
+      unmake(pos, m, undo);
+
+      var gain = m.captured ? victim - (attacked ? own : 0) : 0;
+      if (m.captured) score += 20;
+      if (careful && attacked && (!defended || (pawnHit && type !== 'p'))) score -= own - victim;
+      // Habits that look silly.
+      if (type === 'k' && queens && !check && !m.captured) score += m.flag ? 40 : -150;
+      if (type === 'r' && opening && !m.captured) score -= 60;
+      if (type === 'q' && opening && !m.captured) score -= 25;
+      if (last && !m.captured && m.piece === last.piece && m.from === last.to && m.to === last.from) score -= 120;
+      return { m: m, mates: mates, gain: gain, score: score };
+    });
+
+    function top(items, key) {
+      return items.reduce(function (a, b) { return b[key] > a[key] ? b : a; });
+    }
+    var mating = list.filter(function (x) { return x.mates; });
+    var rest = list.filter(function (x) { return !x.mates; });
+    if (mating.length && (!rest.length || Math.random() < skill.mate)) return mating[0].m;
+
+    var winning = rest.filter(function (x) { return x.gain > 0; });
+    if (winning.length) {
+      if (Math.random() < skill.grab) return top(winning, 'gain').m;
+      // It did not notice, so it plays something else if there is anything else.
+      var others = rest.filter(function (x) { return x.gain <= 0; });
+      if (others.length) rest = others;
+    }
+    return top(rest, 'score').m;
+  }
+
   // options.timeMs optionally overrides the time budget.
   function best(state, level, options) {
     var pos = toPos(state);
     var moves = shuffle(legalFrom(pos));
     if (!moves.length) return null;
     var skill = SKILL[level] || SKILL[3], noise = skill.noise;
+    if (skill.beginner) {
+      var easy = moves.length === 1 ? moves[0] : beginnerMove(pos, moves, skill);
+      lastEasy[pos.turn] = easy;
+      return mkMove(easy.from, easy.to, easy.piece, easy.captured, easy.capSq, easy.promo, easy.flag);
+    }
     var maxDepth = skill.depth, budget = (options && options.timeMs) || skill.time;
 
     // A careless move: judged on how the board looks right after it, ignoring the reply.

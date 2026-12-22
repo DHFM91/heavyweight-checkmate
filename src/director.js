@@ -13,7 +13,7 @@ try{renderer=new T3.WebGLRenderer({antialias:true,canvas:document.getElementById
 catch(e){document.getElementById('say').textContent='This browser has 3D graphics (WebGL) turned off, and the game needs it. Turn on hardware acceleration in the browser settings, or try another browser.';throw e;}
 renderer.outputEncoding=T3.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T3.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
-const camera=new T3.PerspectiveCamera(34,1,.1,120);
+const camera=new T3.PerspectiveCamera(34,1,.5,120);
 scene.add(new T3.HemisphereLight('#ffffff','#8899bb',.6));
 const sun=new T3.DirectionalLight('#fff4e0',.85);sun.position.set(5,11,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:2,far:26});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);
@@ -63,6 +63,9 @@ function updateCamera(dt){
   const sx=calm?0:(Math.random()-.5)*shake,sy=calm?0:(Math.random()-.5)*shake;
   camera.position.set(now.x+Math.sin(a)*Math.cos(p)*now.dist+sx,now.y+Math.sin(p)*now.dist+sy,now.z+Math.cos(a)*Math.cos(p)*now.dist);
   camera.lookAt(now.x+sx,now.y+sy,now.z);
+  // Keep the near limit as far out as is safe. Depth is measured much more finely that way,
+  // which stops thin layers such as crowns, belts and hats from flickering.
+  const near=Math.min(4,Math.max(.4,now.dist*.12));if(Math.abs(near-camera.near)>.02){camera.near=near;camera.far=now.dist+60;camera.updateProjectionMatrix();}
 }
 let cast=[];                        // fighters; anyone blocking the view of them is hidden
 function fightCam(a,b,wide){
