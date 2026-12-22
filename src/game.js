@@ -188,7 +188,7 @@ function preview(only){for(const o of[...stageGroup.children]){const u=o.userDat
   cast=[];shot={yaw:shot?shot.yaw:52,pitch:32,dist:17,x:0,y:.2,z:0};}
 async function openMenu(){if(menu)return;if(!stageHidden())await closeStage();menu=true;before={...S};await openStage();if(!menu)return;buildWorld();drawMenu();preview();say();}
 async function cancelMenu(){if(!menu)return;menu=false;const b=before;turbo=true;tasks.length=0;turbo=false;Object.assign(S,b);buildWorld();await closeStage();showOpts();}
-async function startGame(){menu=false;tasks.length=0;document.body.dataset.panel='';$('p-start').hidden=true;size();showOpts();await newGame();}
+async function startGame(){menu=false;tasks.length=0;document.body.dataset.panel='';$('p-start').hidden=true;$('b-start').setAttribute('aria-expanded',false);size();showOpts();await newGame();}
 $('p-start').addEventListener('click',e=>{const b=e.target.closest('.team');if(!b)return;const m=mirror();S[b.dataset.c==='w'?'teamW':'teamB']=b.dataset.t;const id=b.dataset.c+b.dataset.t;drawMenu();document.querySelector(`.team[data-c="${id[0]}"][data-t="${id.slice(1)}"]`).focus({preventScroll:true});preview(m!==mirror()?null:[id[0]]);});
 for(const k in MENU)$('m-'+k).addEventListener('change',e=>{S[k]=e.target.type==='checkbox'?e.target.checked:k==='level'?+e.target.value:e.target.value;if(k==='arena')buildWorld();drawMenu();});
 $('m-swap').onclick=()=>{[S.teamW,S.teamB]=[S.teamB,S.teamW];drawMenu();preview();};
