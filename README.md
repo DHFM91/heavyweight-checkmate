@@ -16,6 +16,8 @@ This repo is the only source for the live page. Pushing to `main` updates the si
 | `src/director.js` | Camera, effects and fight scenes |
 | `src/manifest.js` | The list of every animation |
 | `src/engine.js` | Chess rules and the computer player |
+| `src/online.js` | Playing a friend through a private link |
+| `online/` | The relay for online games, a Cloudflare Worker |
 | `src/game.js` | Menus, input and game flow |
 | `src/template.html` | Page layout and styles |
 
@@ -35,3 +37,13 @@ Each entry in the in-game Animation list has an id. In `src/director.js`, assign
 ## Tests
 
 `node src/test-engine.js` checks the chess rules and the computer player.
+
+## Playing a friend online
+
+`src/online.js` is the game's side and `online/` is the relay, a small Cloudflare Worker that passes moves between two players and keeps the game for people who drop out and come back. It checks every move with `src/engine.js`. Waiting games are deleted after 7 days and games in progress after 30 days without a move.
+
+- **Deploying:** Cloudflare watches this repo and deploys the relay from `online/` after every push to `main`. The relay also serves a copy of the game built from `src/`, which is where links made on itch.io lead.
+- **Trying it locally:** in `online/`, run `npm install`, then `npx wrangler dev --port 8787`, and open `http://127.0.0.1:8787`. Set `window.__relay` to that address before the game loads, or links will use the live relay.
+- **Testing:** with the local relay running, `npm test` in `online/`.
+- **itch.io copy:** `node src/build.js --itch some-folder` writes the files to zip and upload.
+

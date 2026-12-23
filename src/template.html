@@ -28,6 +28,7 @@ aside input[type=search],aside select{width:100%;min-height:44px;padding:8px 12p
 .team{min-height:48px;border:2px solid #dcdae6;border-radius:10px;background:#fff;padding:5px 4px;font-size:14px;font-weight:600}.team i{display:block;height:10px;border-radius:5px;margin:0 4px 3px;box-shadow:0 0 0 1px #0002}.team:hover{border-color:#8d8aa3}.team[aria-pressed=true]{border-color:#1b1a26;background:var(--pop)}
 aside .n{font-size:14px;color:#55536a;margin:6px 0 8px}.two{display:flex;gap:6px;margin-top:12px}.two .b{flex:1;padding:8px 6px}.go{padding:10px 0 14px}.go .b{width:100%;background:#1b1a26;color:#fff;font-size:18px;min-height:50px}
 #p-start label,#p-options label{display:block;font-weight:600;margin:0 0 12px}#p-start .c,#p-options .c{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}.c input{width:22px;height:22px;accent-color:#1b1a26}
+#p-net .body{font-size:17px}#net-link{width:100%;min-height:48px;padding:8px 12px;border:2px solid #c9c7d6;border-radius:10px;background:#f7f6fb}aside .dark{background:#1b1a26;color:#fff}[hidden]{display:none!important}#end #e-new:not(.main){margin-bottom:10px}#m-note:empty{display:none}#m-rejoin{width:100%;margin-bottom:14px}
 #p-options,#p-moves{overflow-y:auto;padding-bottom:20px}#log{margin:10px 0;padding-inline-start:36px;white-space:pre-wrap;font-size:17px}
 #back{position:absolute;left:14px;top:14px}
 #promo{position:absolute;inset:auto 0 24px;margin:auto;width:max-content;max-width:94%;background:#fff;color:#1b1a26;border-radius:14px;padding:14px 16px;text-align:center}#promo p{margin:0 0 8px;font-weight:700}#promo div{display:flex;gap:8px}#promo .b{background:#1b1a26}
@@ -44,7 +45,7 @@ nav[inert]{opacity:.35}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body:not([data-panel=""])[data-panel]{grid-template-columns:minmax(0,1fr) 360px}body[data-panel]:not([data-panel=""]) :is(header,nav){grid-column:1/-1}
 @media(max-width:700px){#armies{inset:8px 8px auto;gap:8px}.army{padding:6px 10px;gap:0 9px}.army b{font-size:15px}.army strong{font-size:21px}.army img{width:32px;height:32px}h1{font-size:23px}header{padding:9px 14px 6px}nav{padding:8px 10px;gap:6px}nav .b{padding:8px 10px;font-size:15px}
-body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,46dvh) auto/minmax(0,1fr)}body[data-panel]:not([data-panel=""]) nav{grid-area:4/1}body[data-panel=start]{grid-template-rows:auto minmax(0,1fr) minmax(0,56dvh) auto!important}aside{grid-area:3/1;width:auto}}
+body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,46dvh) auto/minmax(0,1fr)}body[data-panel]:not([data-panel=""]) nav{grid-area:4/1}body:is([data-panel=start],[data-panel=net]){grid-template-rows:auto minmax(0,1fr) minmax(0,56dvh) auto!important}aside{grid-area:3/1;width:auto}}
 </style></head><body data-panel="">
 <header><h1>Heavyweight Checkmate</h1><p id="say" role="status">Setting up the board</p></header>
 <main id="stage"><canvas id="view" tabindex="0" aria-label="Chess board. Arrow keys move the cursor, Enter selects and moves, drag to turn the board."></canvas>
@@ -52,18 +53,24 @@ body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,
 <div id="ask" role="dialog" aria-labelledby="ask-who" hidden><p id="ask-who"></p><div><button class="b main" id="ask-no">Keep Playing</button><button class="b" id="ask-yes">Resign</button></div></div><div id="live" aria-live="polite"></div>
 <div id="promo" role="dialog" aria-label="Promote pawn" hidden><p>Promote the pawn to</p><div><button class="b" data-r="q">Queen</button><button class="b" data-r="r">Rook</button><button class="b" data-r="b">Bishop</button><button class="b" data-r="n">Knight</button></div></div>
 <div id="end" role="dialog" aria-labelledby="e-why" hidden><div id="e-play"><h2 id="e-why"></h2><p id="e-who"></p>
-<button class="b main" id="e-new">New Game</button><button class="b" id="e-copy">Copy Full Game Notation</button><textarea id="e-text" readonly aria-label="Game notation" hidden></textarea><hr><button class="b quiet" id="e-quit">Quit</button></div>
+<button class="b main" id="e-again" hidden>Rematch</button><button class="b main" id="e-new">New Game</button><button class="b" id="e-copy">Copy Full Game Notation</button><textarea id="e-text" readonly aria-label="Game notation" hidden></textarea><hr><button class="b quiet" id="e-quit">Quit</button></div>
 <div id="e-bye" hidden><h2>Game over</h2><p>You can close this page now.</p><button class="b main" id="e-back">Back to Start Menu</button></div></div></main>
 <aside id="p-start" hidden><div class="top"><h2>New game</h2><button class="b close">Close</button></div>
-<div class="body"><label>Players<select id="m-mode"><option value="cpu">You against the computer</option><option value="two">Two players, one screen</option><option value="watch">Computer against computer</option></select></label>
+<div class="body"><button class="b dark" id="m-rejoin" hidden>Rejoin your online game</button><label>Players<select id="m-mode"><option value="cpu">You against the computer</option><option value="two">Two players, one screen</option><option value="online">Play a friend online</option><option value="watch">Computer against computer</option></select></label>
 <label id="w-side">You play<select id="m-side"><option value="w">Light side, moves first</option><option value="b">Dark side, moves second</option></select></label>
 <label id="w-turn" class="c"><input type="checkbox" id="m-turnBoard">Turn the board to face each player</label>
 <h3 id="h-w"></h3><div class="teams" id="t-w"></div><p class="n" id="n-w"></p>
 <h3 id="h-b"></h3><div class="teams" id="t-b"></div><p class="n" id="n-b"></p>
-<div class="two"><button class="b" id="m-swap">Swap sides</button><button class="b" id="m-random">Random matchup</button></div><p class="n" id="pairs"></p>
+<p class="n" id="w-net" hidden>You get a link to send to one person. They pick their own team when they open it.</p>
+<div class="two" id="two"><button class="b" id="m-swap">Swap sides</button><button class="b" id="m-random">Random matchup</button></div><p class="n" id="pairs"></p>
 <label>Arena<select id="m-arena"></select></label>
 <label id="w-level">Computer skill<select id="m-level"></select></label></div>
-<div class="go"><button class="b" id="m-start">Start game</button></div></aside>
+<div class="go"><p class="n" id="m-note" role="status"></p><button class="b" id="m-start">Start game</button></div></aside>
+<aside id="p-net" aria-labelledby="net-title" hidden><div class="top"><h2 id="net-title">Play a friend online</h2><button class="b" id="net-cancel">Cancel</button></div>
+<div class="body"><p id="net-text"></p>
+<div id="net-share" hidden><input id="net-link" readonly aria-label="Link to send"><div class="two"><button class="b dark" id="net-copy">Copy link</button><button class="b" id="net-send">Share</button></div></div>
+<div id="net-join" hidden><div class="teams" id="net-teams"></div></div><p class="n" id="net-status" role="status"></p></div>
+<div class="go"><button class="b" id="net-go" hidden>Join game</button></div></aside>
 <aside id="p-list" hidden><div class="top"><h2>Animation list</h2><button class="b close">Close</button></div><p id="count"></p>
 <input type="search" id="find" placeholder="Search, for example queen or en passant" aria-label="Search animations"><div id="tiers"><button class="b" data-t="0" aria-pressed="true">All</button><button class="b" data-t="1" aria-pressed="false">Core</button><button class="b" data-t="2" aria-pressed="false">Next</button><button class="b" data-t="3" aria-pressed="false">Deluxe</button></div>
 <button class="b" id="swap"></button><div id="rows"></div></aside>

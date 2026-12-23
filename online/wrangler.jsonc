@@ -1,0 +1,12 @@
+{
+  // The relay for "Play a friend online". It also serves a copy of the game, which is where links made on itch.io lead.
+  "name": "heavyweight-checkmate",
+  "main": "src/relay.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "node ../src/build.js --itch public" },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/v1/*"] },
+  "durable_objects": { "bindings": [{ "name": "GAMES", "class_name": "Game" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  "ratelimits": [{ "name": "NEW_GAMES", "namespace_id": "6401", "simple": { "limit": 10, "period": 60 } }]
+}
