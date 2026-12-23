@@ -4,7 +4,8 @@
 const E=makeEngine(),$=i=>document.getElementById(i),KEY='battle-board-v1';
 const colorOf=p=>p===p.toUpperCase()?'w':'b';
 let G={states:[E.newState()],moves:[],sans:[],over:null},units={},sel=-1,targets=[],busy=false,cursor=-1,flipped=false,thinkId=0,booted=false;
-const LEVELS=['Very easy','1, easy','2, casual','3, steady','4, strong','5, expert'];for(const i of['level','m-level'])$(i).innerHTML=LEVELS.map((n,k)=>`<option value="${k}">${n}</option>`).join('');
+// Shown to players as 1 to 6. S.level and the engine count from 0, so saved games keep their level.
+const LEVELS=['1, very easy','2, easy','3, casual','4, steady','5, strong','6, expert'];for(const i of['level','m-level'])$(i).innerHTML=LEVELS.map((n,k)=>`<option value="${k}">${n}</option>`).join('');
 const cur=()=>G.states[G.states.length-1];
 const nameOf=(c,r)=>{const A=army(c);return A.names?A.names[r]:NAME[r];};
 const armyName=c=>army(c).name+(mirror()?c==='w'?' (light)':' (dark)':'');
@@ -152,13 +153,14 @@ function closeDrawers(){document.body.dataset.panel='';['start','list','options'
 // The whole game as PGN, the standard chess notation that other chess programs can replay.
 function pgn(){
   const res=!G.over?'*':G.over.win?G.over.win==='w'?'1-0':'0-1':'1/2-1/2',d=new Date(),two=n=>String(n).padStart(2,'0');
-  const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':'Computer, '+(S.level?'level '+S.level:'very easy');
-  const bot=S.mode==='two'?'':S.level?`, computer level ${LEVELS[S.level].replace(', ',' (')})`:', computer level very easy';
+  const who=c=>S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='cpu'&&S.side===c?'Player':'Computer, level '+(S.level+1);
+  const bot=S.mode==='two'?'':`, computer level ${LEVELS[S.level].replace(', ',' (')})`;
   const tags=[['Event','Heavyweight Checkmate'+bot],['Site','?'],['Date',`${d.getFullYear()}.${two(d.getMonth()+1)}.${two(d.getDate())}`],['Round','-'],['White',who('w')],['Black',who('b')],['Result',res],['WhiteTeam',TEAMS[S.teamW].name],['BlackTeam',TEAMS[S.teamB].name]];
-  const words=[];G.sans.forEach((s,i)=>{if(i%2===0)words.push(i/2+1+'.');words.push(s);});
-  if(G.over&&G.over.why==='Resignation')words.push(...`{${G.over.win==='w'?'Black':'White'} resigns}`.split(' '));words.push(res);
-  let out='',line='';for(const w of words){if(line&&(line+' '+w).length>78){out+=line+'\n';line=w;}else line+=(line?' ':'')+w;}
-  return tags.map(([k,v])=>`[${k} "${v}"]`).join('\n')+'\n\n'+out+line+'\n';
+  if(G.over)tags.push(['PlyCount',String(G.sans.length)]);
+  // One numbered move per line, White then Black. Chess programs treat line breaks and extra spaces as a single space.
+  const rows=[];for(let i=0;i<G.sans.length;i+=2)rows.push(`${String(i/2+1).padStart(3)}. ${G.sans[i].padEnd(8)}${G.sans[i+1]||''}`.trimEnd());
+  rows.push((G.over&&G.over.why==='Resignation'?`{${G.over.win==='w'?'Black':'White'} resigns} `:'')+res);
+  return tags.map(([k,v])=>`[${k} "${v}"]`).join('\n')+'\n\n'+rows.join('\n')+'\n';
 }
 const COPY='Copy Full Game Notation';
 async function copyGame(){

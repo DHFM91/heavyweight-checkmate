@@ -17,7 +17,7 @@ const TEAMS = {
     names:{P:'Officer',N:'Motorcycle cop',B:'Detective',R:'Riot squad',Q:'Captain',K:'Commissioner'}},
   robbers:{name:'Robbers',skin:'#d9a27c',cloth:'#2a2a30',trim:'#e9e9ee',metal:'#b8bcc6',glow:'#8dff9a',hats:{P:'beanie',N:'helmet',B:'beanie',R:'beanie',Q:'fedora',K:'fedora'},stripes:true,
     names:{P:'Pickpocket',N:'Getaway driver',B:'Safecracker',R:'Bruiser',Q:'Mastermind',K:'Kingpin'}},
-  humans:{name:'Humans',skin:'#d9a47e',cloth:'#7d7a45',trim:'#3f3d22',metal:'#9aa0a8',glow:'#ffe08a',hats:{P:'helmet',N:'helmet',B:'beanie',R:'helmet',Q:'cap',K:'cap'},
+  humans:{name:'Military',skin:'#d9a47e',cloth:'#7d7a45',trim:'#3f3d22',metal:'#9aa0a8',glow:'#ffe08a',hats:{P:'helmet',N:'helmet',B:'beanie',R:'helmet',Q:'cap',K:'cap'},
     names:{P:'Conscript',N:'Scout rider',B:'Hacker',R:'Heavy gunner',Q:'General',K:'President'}},
   machines:{name:'Machines',skin:'#c3ccd4',cloth:'#59636e',trim:'#e8344e',metal:'#2b3138',glow:'#ff3b4f',robot:true,
     names:{P:'Drone',N:'Hopper',B:'Signal mast',R:'Walker',Q:'Overseer',K:'Core'}},
